@@ -5,15 +5,18 @@
       "label": "Sunday Service",
       "days": ["sunday"],
       "start": "08:00",
-      "end": "13:00"
+      "end": "13:00",
+      "expectedStartTimes": ["09:25", "10:30"]
     },
     {
       "label": "Wednesday Night",
       "days": ["wednesday"],
       "start": "16:30",
-      "end": "20:30"
+      "end": "20:30",
+      "expectedStartTimes": ["18:00"]
     }
   ],
+  "fastCheckRadiusMinutes": 15,
   "checkIntervalMinutes": 5,
   "resetOutsideWindow": true
 }

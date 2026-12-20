@@ -7,12 +7,16 @@ import * as path from "path";
 import { runLiveCheck, writeOfflineStatus, type LiveStatus } from "./live-check";
 import {
   describeSchedule,
+  isNearExpectedStart,
   isWithinCheckWindow,
   loadSchedule,
   validateSchedule,
+  type CheckWindow,
+  type LiveCheckSchedule,
 } from "./live-check-schedule";
 
 const ACTIVE_INTERVAL_MS = 60_000;
+const FAST_INTERVAL_MS = 15_000;
 const IDLE_INTERVAL_MS = 300_000;
 
 function sleep(ms: number) {
@@ -25,6 +29,24 @@ function readLiveStatus(outputPath: string): LiveStatus | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Delay before the next in-window check.
+ * - 15s while offline and within the fast-check radius of an expected start time.
+ * - 60s once live, or when not near any expected start time (including when no
+ *   stream went live within the radius after the expected start).
+ */
+export function getActiveIntervalMs(
+  schedule: LiveCheckSchedule,
+  window: CheckWindow | undefined,
+  isLive: boolean,
+  date = new Date()
+): number {
+  if (!isLive && isNearExpectedStart(schedule, window, date)) {
+    return FAST_INTERVAL_MS;
+  }
+  return ACTIVE_INTERVAL_MS;
 }
 
 async function maybeSyncOnLiveEnd(previous: LiveStatus | null, current: LiveStatus) {
@@ -40,7 +62,11 @@ async function main() {
   const outputPath = process.env.LIVE_STATUS_OUTPUT ?? "/var/live-status/live-status.json";
 
   console.log(`Live checker schedule: ${describeSchedule(schedule)}`);
-  console.log(`Active polling: every ${ACTIVE_INTERVAL_MS / 1000}s`);
+  console.log(
+    `Active polling: every ${ACTIVE_INTERVAL_MS / 1000}s, or every ${FAST_INTERVAL_MS / 1000}s while offline within ${
+      schedule.fastCheckRadiusMinutes ?? 15
+    } min of an expected start time`
+  );
   console.log(`Outside schedule: every ${IDLE_INTERVAL_MS / 1000}s (writes not live)`);
   console.log(`Writing live status to ${outputPath}`);
 
@@ -61,7 +87,11 @@ async function main() {
         const status = await runLiveCheck();
         await maybeSyncOnLiveEnd(previousStatus, status);
         previousStatus = status;
-        await sleep(ACTIVE_INTERVAL_MS);
+        const interval = getActiveIntervalMs(schedule, window, status.isLive);
+        if (interval === FAST_INTERVAL_MS) {
+          console.log(`Not live near an expected start — next check in ${interval / 1000}s`);
+        }
+        await sleep(interval);
       } else {
         console.log("Outside check schedule — skipping YouTube check.");
         const status = await writeOfflineStatus({ scheduledCheck: false });

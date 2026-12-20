@@ -73,7 +73,13 @@ After sync, `content/services.json` and `content/youtube.json` are updated. Trig
 |---------|----------|---------|
 | Schedule windows | `content/live-check-schedule.json` | Sundays 08:00–13:00 CT; Wednesdays 16:30–20:30 CT |
 | Poll interval (in-window) | `cron/live-check-loop.ts` | Every 60 seconds |
+| Fast poll interval (near expected start, while offline) | `cron/live-check-loop.ts` | Every 15 seconds |
+| Expected start times / fast-check radius | `content/live-check-schedule.json` | Sunday 09:25 and 10:30, Wednesday 18:00 CT; ±15 minutes |
 | Poll interval (outside window) | `cron/live-check-loop.ts` | Every 5 minutes |
+
+While inside a check window and **not** live, the loop checks every 15 seconds from 15 minutes before through 15 minutes after each `expectedStartTimes` entry (Sunday 9:10–9:40 AM and 10:15–10:45 AM CT; Wednesday 5:45–6:15 PM CT), so a new stream reaches the site sooner. Once the stream is live, or outside those ±15 minute ranges (for example when no stream went live within 15 minutes after the expected start), it returns to every 60 seconds. Errors also wait 60 seconds before retrying.
+
+On the website, `lib/useYouTubeLiveStatus.ts` polls `/live-status.json` every 10 seconds and re-checks immediately when the browser tab becomes visible again.
 
 Checks whether the Summit Church YouTube channel is live (API preferred, HTML scrape as fallback). Writes `live-status.json` so the site can show a live badge and embed. In Docker, the file is served from a shared volume at `/var/live-status/live-status.json`.
 
