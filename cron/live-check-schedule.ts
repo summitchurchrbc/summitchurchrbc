@@ -8,11 +8,19 @@ export interface CheckWindow {
   days: string[];
   start: string;
   end: string;
+  /**
+   * Expected service start times (HH:MM, local to the schedule timezone).
+   * While offline and within fastCheckRadiusMinutes of one of these, the loop
+   * checks YouTube more often so a new stream shows up on the site sooner.
+   */
+  expectedStartTimes?: string[];
 }
 
 export interface LiveCheckSchedule {
   timezone: string;
   windows: CheckWindow[];
+  /** Minutes before/after each expected start time that fast checks apply. Default 15. */
+  fastCheckRadiusMinutes?: number;
 }
 
 const DAY_NAMES = [
@@ -43,6 +51,8 @@ function parseTimeToMinutes(value: string): number {
 
   return hours * 60 + minutes;
 }
+
+const DEFAULT_FAST_CHECK_RADIUS_MINUTES = 15;
 
 function getLocalParts(date: Date, timeZone: string) {
   const weekday = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "long" })
@@ -83,6 +93,25 @@ export function isWithinCheckWindow(
   return { active: false };
 }
 
+/**
+ * True when the local time is within fastCheckRadiusMinutes (before or after) of
+ * any expected start time of the given window. Boundaries are inclusive.
+ */
+export function isNearExpectedStart(
+  schedule: LiveCheckSchedule,
+  window: CheckWindow | undefined,
+  date = new Date()
+): boolean {
+  if (!window?.expectedStartTimes?.length) return false;
+
+  const radius = schedule.fastCheckRadiusMinutes ?? DEFAULT_FAST_CHECK_RADIUS_MINUTES;
+  const { minutes } = getLocalParts(date, schedule.timezone);
+
+  return window.expectedStartTimes.some(
+    (time) => Math.abs(minutes - parseTimeToMinutes(time)) <= radius
+  );
+}
+
 export function describeSchedule(schedule: LiveCheckSchedule): string {
   const windows = schedule.windows
     .map((window) => {
@@ -115,7 +144,28 @@ export function validateSchedule(schedule: LiveCheckSchedule) {
       }
     }
 
-    parseTimeToMinutes(window.start);
-    parseTimeToMinutes(window.end);
+    const start = parseTimeToMinutes(window.start);
+    const end = parseTimeToMinutes(window.end);
+
+    if (window.expectedStartTimes !== undefined) {
+      if (!Array.isArray(window.expectedStartTimes)) {
+        throw new Error("expectedStartTimes must be an array of HH:MM times");
+      }
+      for (const time of window.expectedStartTimes) {
+        const minutes = parseTimeToMinutes(time);
+        if (minutes < start || minutes >= end) {
+          throw new Error(
+            `Expected start time "${time}" is outside its window ${window.start}-${window.end}`
+          );
+        }
+      }
+    }
+  }
+
+  if (schedule.fastCheckRadiusMinutes !== undefined) {
+    const radius = schedule.fastCheckRadiusMinutes;
+    if (typeof radius !== "number" || !Number.isFinite(radius) || radius <= 0) {
+      throw new Error("fastCheckRadiusMinutes must be a positive number");
+    }
   }
 }
