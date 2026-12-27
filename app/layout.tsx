@@ -1,20 +1,27 @@
 import type { Metadata } from "next";
-import { Roboto, Roboto_Slab } from "next/font/google";
+import localFont from "next/font/local";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { buildMetadata } from "@/lib/seo";
 import { getSiteConfig } from "@/lib/content";
 import "./globals.css";
 
-const roboto = Roboto({
+// Self-hosted Latin subsets of the official Google Fonts variable files, so the
+// build never has to download fonts from Google. Licenses are in app/fonts/.
+const roboto = localFont({
+  src: "./fonts/Roboto-Latin-Variable.woff2",
   variable: "--font-roboto",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "700"],
+  weight: "100 900",
+  style: "normal",
+  display: "swap",
 });
 
-const robotoSlab = Roboto_Slab({
+const robotoSlab = localFont({
+  src: "./fonts/RobotoSlab-Latin-Variable.woff2",
   variable: "--font-roboto-slab",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  adjustFontFallback: "Times New Roman",
+  weight: "100 900",
+  style: "normal",
+  display: "swap",
 });
 
 const site = getSiteConfig();
