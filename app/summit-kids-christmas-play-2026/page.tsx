@@ -8,7 +8,7 @@ import { buildMetadata } from "@/lib/seo";
 const play = getKidsChristmasPlay();
 
 const shareImage = {
-  url: "https://www.summitchurchrbc.com/images/summit-kids-christmas-play-2026-share.jpg",
+  url: "https://summitchurchrbc.com/images/summit-kids-christmas-play-2026-share.jpg",
   width: 1920,
   height: 1080,
   alt: "Summit Kids Christmas Play 2026 title screen",
@@ -23,10 +23,17 @@ const baseMetadata = buildMetadata({
   image: shareImage.url,
 });
 
+// Text-message preview crawlers often do not follow the www -> non-www redirect,
+// so this page's canonical and og:url use the non-www address that loads directly.
+// Other pages keep the site-wide www canonical from buildMetadata.
+const pageUrl = "https://summitchurchrbc.com/summit-kids-christmas-play-2026/";
+
 export const metadata: Metadata = {
   ...baseMetadata,
+  alternates: { ...baseMetadata.alternates, canonical: pageUrl },
   openGraph: {
     ...baseMetadata.openGraph,
+    url: pageUrl,
     images: [shareImage],
   },
   twitter: {

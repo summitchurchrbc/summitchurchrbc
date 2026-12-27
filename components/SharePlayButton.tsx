@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-const SHARE_URL = "https://www.summitchurchrbc.com/summit-kids-christmas-play-2026/";
+const SHARE_URL = "https://summitchurchrbc.com/summit-kids-christmas-play-2026/";
 const SHARE_TITLE = "Summit Kids Christmas Play 2026";
 
 export function SharePlayButton() {
